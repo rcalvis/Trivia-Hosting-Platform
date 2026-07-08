@@ -1,0 +1,74 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Game {
+  id Int @id @default(autoincrement())
+  joinCode String @unique
+  host String
+  name String
+  createdAt DateTime @default(now())
+
+  rounds Round[]
+  teams Team[]
+}
+
+model Round {
+  id Int @id @default(autoincrement())
+  title String
+
+  createdBy String
+  createdAt DateTime @default(now())
+
+  questions Question[]
+  gameId Int
+
+  game Game @relation(fields: [gameId], references: [id])
+}
+
+model Team {
+  id Int @id @default(autoincrement())
+  name String 
+  score Int @default(0)
+
+  gameId Int
+  game Game @relation(fields: [gameId], references: [id])
+
+  submissions Submission[]
+  @@unique([gameId, name])
+}
+
+model Question {
+  id Int @id @default(autoincrement())
+  prompt String
+  points Int @default(1)
+
+  roundId Int
+  round Round @relation(fields: [roundId], references: [id])
+
+  submissions Submission[]
+}
+
+model Submission {
+  id Int @id @default(autoincrement())
+  answer String
+  isCorrect Boolean?
+
+  teamId Int
+  team Team @relation(fields: [teamId], references: [id])
+
+  questionId Int
+  question Question @relation(fields: [questionId], references: [id])
+
+  @@unique([teamId, questionId])
+}
