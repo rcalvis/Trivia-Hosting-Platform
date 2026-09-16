@@ -34,6 +34,8 @@ model Round {
   gameId Int
 
   game Game @relation(fields: [gameId], references: [id])
+
+  submissions Submission[]
 }
 
 model Team {
@@ -64,11 +66,16 @@ model Submission {
   answer String
   isCorrect Boolean?
 
+  createdAt DateTime @default(now())
+
   teamId Int
   team Team @relation(fields: [teamId], references: [id])
 
   questionId Int
   question Question @relation(fields: [questionId], references: [id])
+
+  roundId Int
+  round Round @relation(fields: [roundId], references: [id])
 
   @@unique([teamId, questionId])
 }

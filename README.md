@@ -27,7 +27,7 @@ Platform that can be used to host trivia as well as play as a user.
 **Database:** PostgreSQL and Prisma
 
 ## Setup
-
+This project can be run in a dev container. Ensure Docker is installed and open the project in a container.
 
 #
 **Author: Rachel Alvis**  

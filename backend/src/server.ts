@@ -111,11 +111,11 @@ app.post("/games/:joinCode/teams", async (req, res) => {
 app.post("/games/:joinCode/rounds", async (req, res) => {
   try{
     const { joinCode } = req.params;
-    const { title, createdBy } = req.body;
+    const { title } = req.body;
 
-    if (!title || !createdBy) {
+    if (!title) {
       return res.status(400).json({
-        error: "Round title and host username required."
+        error: "Round title required."
       });
     }
 
@@ -132,7 +132,7 @@ app.post("/games/:joinCode/rounds", async (req, res) => {
     const round = await prisma.round.create({
       data: {
         title,
-        createdBy,
+        createdBy: game.host,
         gameId: game.id
       }
     });
@@ -146,10 +146,12 @@ app.post("/games/:joinCode/rounds", async (req, res) => {
   }
 });
 
+// Create new question for a round.
+// NOTE: No answer param so that host can manually accept answers (misspell, etc.)
 app.post("/rounds/:roundId/questions", async (req, res) => {
   try {
     const { roundId } = req.params;
-    const { prompt, points } = req.body;
+    const { prompt, answer, points } = req.body;
 
     if (!prompt) {
       return res.status(400).json({
@@ -174,6 +176,12 @@ app.post("/rounds/:roundId/questions", async (req, res) => {
   }
 });
 
+// Delete questions from a round
+app.delete("/questions/:questionId", async (req, res) => {
+  //TODO
+})
+
+// Create submissions from teams' answers to questions.
 app.post("/questions/:questionId/submissions", async (req, res) => {
   try{  
     const { questionId } = req.params;
@@ -210,11 +218,14 @@ app.post("/questions/:questionId/submissions", async (req, res) => {
       });
     }
 
-    const submission = await prisma.await.create({
+    const roundId = question.roundId;
+
+    const submission = await prisma.submission.create({
       data: {
         answer,
         questionId: questionIdNumber,
-        teamId: teamIdNumber
+        teamId: teamIdNumber,
+        roundId: roundId
       }
     });
 
@@ -226,6 +237,43 @@ app.post("/questions/:questionId/submissions", async (req, res) => {
     });
   }
 });
+
+// List all answers from a team for a round.
+app.get("/submissions/:roundId/:teamId", async (req, res) => {
+  try {
+    const { roundId, teamId } = req.params;
+
+    const roundIdNumber = Number(roundId);
+    const teamIdNumber = Number(teamId);
+
+    if (Number.isNaN(roundIdNumber)) {
+      return res.status(400).json({
+        error: "Invalid round ID."
+      });
+    }
+
+    if (Number.isNaN(teamIdNumber)) {
+      return res.status(400).json({
+        error: "Invalid team ID."
+      });
+    }
+
+    const allSubmissions = await prisma.submission.findMany({
+      where: {
+        roundId: roundIdNumber,
+        teamId: teamIdNumber
+      }
+    });
+
+    return res.status(201).json(allSubmissions);
+
+  } catch (err) {
+    console.log(err);
+    return res.status(500).json({
+      error: "Failed to retrieve team submissions."
+    });
+  }
+})
 
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
