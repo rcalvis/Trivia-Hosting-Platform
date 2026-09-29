@@ -9,6 +9,7 @@ app.use(cors());
 app.use(express.json());
 
 function generate_join_code() {
+  // TODO: Add checking to ensure that join code is not already used in the database.
   return Math.random().toString(36).substring(2, 8).toUpperCase();
 }
 
@@ -146,6 +147,7 @@ app.post("/games/:joinCode/rounds", async (req, res) => {
   }
 });
 
+// Create questions for rounds.
 app.post("/rounds/:roundId/questions", async (req, res) => {
   try {
     const { roundId } = req.params;
@@ -174,6 +176,7 @@ app.post("/rounds/:roundId/questions", async (req, res) => {
   }
 });
 
+// Submit an answer to a question from a team.
 app.post("/questions/:questionId/submissions", async (req, res) => {
   try{  
     const { questionId } = req.params;
@@ -226,6 +229,41 @@ app.post("/questions/:questionId/submissions", async (req, res) => {
     });
   }
 });
+
+// Delete a game from database.
+// TODO: Test!!!
+app.delete("/games/deleteGame/:gameId", async (req, res) => {
+  try{
+    const { gameId } = req.params;
+
+    if (!gameId) {
+      return res.status(400).json({
+        error: "No game ID in request."
+      });
+    }
+
+    const game = await prisma.game.findUnique({
+      where: {id: gameId}
+    });
+
+    if (!game) {
+      return res.status(400).json({
+      error: "Game not found."
+      });
+    }
+
+    prisma.game.delete({
+      where: {id: gameId}
+    })
+
+  } catch(err) {
+    console.log(err);
+    res.status(500).json({
+      error: "Failed to delete game."
+    });
+  }
+});
+
 
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
